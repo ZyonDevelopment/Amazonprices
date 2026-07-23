@@ -5,7 +5,7 @@
 3. Valide a sintaxe Python antes de abrir um pull request:
 
 ```powershell
-python -m py_compile sistema_precos.py outputs\sistema_precos.py outputs\amazon_ofertas.py
+python -m py_compile sistema_precos.py outputs\sistema_precos.py outputs\amazon_ofertas.py outputs\importar_nf.py
 ```
 
 4. Teste a geração dos relatórios com uma cópia local do banco.

@@ -20,6 +20,7 @@ O preço sugerido é o maior valor entre a média e a moda da coleta mais recent
 
 - Python 3.11 ou superior;
 - Google Chrome;
+- Windows 10/11 para o OCR nativo de PDFs digitalizados;
 - Node.js para geração dos relatórios Excel;
 - runtime Codex com `@oai/artifact-tool` disponível para os relatórios.
 
@@ -36,7 +37,25 @@ Se o Node.js não estiver no `PATH`, defina `NODE_BINARY` com o caminho completo
 
 ## Uso
 
-Criar o banco e carregar a coleta inicial disponível:
+Fluxo completo: solicitar/importar a NF, atualizar o banco, pesquisar a Amazon e gerar o relatório:
+
+```powershell
+python sistema_precos.py
+```
+
+Também é possível informar o caminho sem aguardar a pergunta:
+
+```powershell
+python sistema_precos.py processar --pdf "C:\Notas\nota.pdf"
+```
+
+Importar somente a nota fiscal, sem consultar a Amazon:
+
+```powershell
+python sistema_precos.py importar --pdf "C:\Notas\nota.pdf"
+```
+
+Criar o banco e carregar a coleta inicial de demonstração disponível:
 
 ```powershell
 python sistema_precos.py inicializar
@@ -67,6 +86,17 @@ Os arquivos abaixo são criados localmente em `outputs/` e não são enviados ao
 - `precos_amazon.db` — banco SQLite;
 - `relatorio_precos_e_analise.xlsx` — arquivo único com as abas `Preços Brutos` e `Análise Consolidada`;
 - `html_amazon/` — páginas HTML usadas na auditoria.
+
+## Controle de notas fiscais
+
+- a chave de acesso é o identificador principal;
+- quando a chave não estiver legível, usa-se CNPJ, modelo, série e número;
+- reenviar a mesma NF não duplica itens nem movimentações;
+- PDFs idênticos são identificados pelo SHA-256 antes do OCR;
+- novos eventos da mesma NF são adicionados ao histórico;
+- cancelamentos geram movimentações negativas de compensação;
+- o hash do PDF e o caminho original ficam registrados para auditoria.
+- se os itens extraídos não fecharem com o total da NF, a carga é interrompida para revisão.
 
 ## Arquitetura
 

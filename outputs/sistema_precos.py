@@ -13,6 +13,8 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
 ROOT = BASE.parent
+if str(BASE) not in sys.path:
+    sys.path.insert(0, str(BASE))
 DB_PATH = BASE / "precos_amazon.db"
 HTML_DIR = BASE / "html_amazon"
 PROFILE_DIR = BASE / "perfil_amazon"
@@ -87,17 +89,6 @@ def criar_banco() -> None:
                 ON ofertas(coleta_id, codigo);
             """
         )
-        con.executemany(
-            """
-            INSERT INTO produtos(codigo, ean, nome, categoria, linha, qtd_compra, compra_total)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(codigo) DO UPDATE SET
-              ean=excluded.ean, nome=excluded.nome, categoria=excluded.categoria,
-              linha=excluded.linha, qtd_compra=excluded.qtd_compra,
-              compra_total=excluded.compra_total
-            """,
-            PRODUTOS,
-        )
 
 
 def carregar_coleta_inicial() -> None:
@@ -105,6 +96,13 @@ def carregar_coleta_inicial() -> None:
     dados = json.loads(precos_path.read_text(encoding="utf-8"))
     instante = "2026-07-22T21:13:00-03:00"
     with conectar() as con:
+        con.executemany(
+            """INSERT INTO produtos(codigo,ean,nome,categoria,linha,qtd_compra,compra_total)
+            VALUES(?,?,?,?,?,?,?) ON CONFLICT(codigo) DO UPDATE SET
+            ean=excluded.ean,nome=excluded.nome,categoria=excluded.categoria,linha=excluded.linha,
+            qtd_compra=excluded.qtd_compra,compra_total=excluded.compra_total""",
+            PRODUTOS,
+        )
         existente = con.execute(
             "SELECT id FROM coletas WHERE observacao = ?", ("Carga inicial dos HTMLs de 22/07/2026",)
         ).fetchone()
@@ -222,10 +220,25 @@ def gerar_relatorios() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Banco histórico de preços Amazon e relatórios de venda")
-    parser.add_argument("acao", choices=["inicializar", "coletar", "relatorios", "atualizar"], nargs="?", default="atualizar")
+    parser.add_argument(
+        "acao",
+        choices=["processar", "importar", "inicializar", "coletar", "relatorios", "atualizar"],
+        nargs="?",
+        default="processar",
+    )
+    parser.add_argument("--pdf", help="Caminho da nota fiscal em PDF")
     args = parser.parse_args()
     criar_banco()
-    if args.acao == "inicializar":
+    if args.acao in ("processar", "importar"):
+        from importar_nf import importar_pdf
+
+        caminho_pdf = args.pdf or input("Informe o caminho completo do PDF da nota fiscal: ").strip().strip('"')
+        resultado = importar_pdf(caminho_pdf)
+        print(json.dumps(resultado, ensure_ascii=False, indent=2))
+        if args.acao == "processar":
+            coletar_amazon()
+            gerar_relatorios()
+    elif args.acao == "inicializar":
         carregar_coleta_inicial()
         gerar_relatorios()
     elif args.acao == "coletar":

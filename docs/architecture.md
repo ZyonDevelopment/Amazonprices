@@ -4,15 +4,19 @@
 
 ```mermaid
 flowchart LR
-    A[Cadastro de produtos] --> B[Coletor Playwright]
-    B --> C[Pesquisa por EAN]
-    C --> D[Primeiro resultado não patrocinado]
-    D --> E[Todas as ofertas]
-    E --> F[(SQLite)]
-    F --> G[Relatório bruto]
-    F --> H[Análise consolidada]
-    H --> I[Preço sugerido]
-    I --> J[Lucro e margem]
+    A[PDF da nota fiscal] --> B[Extração de texto e OCR]
+    B --> C[Validação e deduplicação da NF]
+    C --> D[(SQLite)]
+    D --> E[Cadastro de produtos e custos]
+    E --> F[Coletor Playwright]
+    F --> G[Pesquisa por EAN]
+    G --> H[Primeiro resultado não patrocinado]
+    H --> I[Todas as ofertas]
+    I --> D
+    D --> J[Relatório bruto]
+    D --> K[Análise consolidada]
+    K --> L[Preço sugerido]
+    L --> M[Lucro e margem]
 ```
 
 ## Banco de dados
@@ -23,6 +27,9 @@ erDiagram
     COLETAS ||--o{ RESULTADOS_PRODUTO : registra
     PRODUTOS ||--o{ OFERTAS : recebe
     COLETAS ||--o{ OFERTAS : agrupa
+    NOTAS_FISCAIS ||--o{ NOTA_ITENS : contém
+    NOTAS_FISCAIS ||--o{ NOTA_EVENTOS : recebe
+    NOTAS_FISCAIS ||--o{ MOVIMENTACOES : gera
 
     PRODUTOS {
         text codigo PK
@@ -64,3 +71,12 @@ erDiagram
 - lucro unitário = preço sugerido − custo unitário;
 - lucro total = lucro unitário × quantidade;
 - margem = lucro unitário ÷ preço sugerido.
+
+## Idempotência da nota fiscal
+
+1. O SHA-256 identifica rapidamente um PDF já processado.
+2. A chave de acesso é o identificador fiscal preferencial.
+3. Sem chave legível, usa-se `CNPJ + modelo + série + número`.
+4. Uma nota existente não recria itens nem a movimentação inicial.
+5. Eventos inéditos são identificados por hash e inseridos separadamente.
+6. Cancelamentos geram uma movimentação negativa apenas uma vez.
