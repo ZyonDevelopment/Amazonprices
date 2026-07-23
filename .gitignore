@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Navegadores e sessões locais
+perfil_amazon/
+outputs/perfil_amazon/
+playwright-report/
+test-results/
+
+# Banco e dados coletados
+*.db
+*.db-shm
+*.db-wal
+html_amazon/
+outputs/html_amazon/
+outputs/gravacao_amazon.py
+outputs/teste_zaad_amazon.py
+outputs/COMO_EXECUTAR.txt
+outputs/__pycache__/
+
+# Relatórios e arquivos gerados
+*.xlsx
+*.csv
+*.html
+*.log
+*.inspect.ndjson
+
+# Temporários, mantendo o gerador necessário
+work/*
+!work/gerar_relatorios_banco.mjs
+.agents/
+.codex/
+
+# Sistema e IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
